@@ -656,7 +656,9 @@ func (s *Scheduler) calcScoreWithOptions(nodes *map[string]*NodeUsage, resourceR
 			default:
 				if superpodCtx != nil {
 					currentNode := s.currentNode(nodeID, node.Node)
+					previousScore := result.score.Score
 					result.score.Score = applySuperpodRackBoost(superpodCtx, currentNode, nodeID, result.score.Score, userNodePolicy)
+					result.score.Breakdown.RackBoost += (result.score.Score - previousScore)
 				}
 				fitNodesMutex.Lock()
 				res.NodeList = append(res.NodeList, result.score)
@@ -670,8 +672,24 @@ func (s *Scheduler) calcScoreWithOptions(nodes *map[string]*NodeUsage, resourceR
 	s.applyTaintTolerationScore(&res, task)
 	s.applyTopologyScore(topoPlan, task, &res)
 
-	if recordEvents && len(res.NodeList) == 0 {
-		s.recordFilteringFailures(task, failureReason)
+	if recordEvents {
+		for _, ns := range res.NodeList {
+			klog.V(4).InfoS("node score breakdown",
+				"pod", klog.KObj(task),
+				"node", ns.NodeID,
+				"policy", res.Policy,
+				"score", ns.Score,
+				"usage", ns.Breakdown.Usage,
+				"device", ns.Breakdown.Device,
+				"nodeAffinity", ns.Breakdown.NodeAffinity,
+				"rackBoost", ns.Breakdown.RackBoost,
+				"taintToleration", ns.Breakdown.TaintToleration,
+				"topology", ns.Breakdown.Topology,
+			)
+		}
+		if len(res.NodeList) == 0 {
+			s.recordFilteringFailures(task, failureReason)
+		}
 	}
 
 	var errorsSlice []error
