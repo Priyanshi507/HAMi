@@ -420,7 +420,7 @@ func (s *Scheduler) topologyGangNodeAssignment(nodeID string, usage *NodeUsage, 
 		}
 		canFit, seen := fitsAlone[member.pod]
 		if !seen {
-			result := s.scoreNode(nodeID, usage.DeepCopy(), member.resourceReqs, member.pod, member.nodePolicy, member.nodeAffinity, member.weights)
+			result := s.scoreNode(nodeID, usage.copyForScoring(), member.resourceReqs, member.pod, member.nodePolicy, member.nodeAffinity, member.weights)
 			canFit = result.err == nil && result.score != nil
 			fitsAlone[member.pod] = canFit
 		}
@@ -430,7 +430,7 @@ func (s *Scheduler) topologyGangNodeAssignment(nodeID string, usage *NodeUsage, 
 		}
 	}
 
-	simulated := usage.DeepCopy()
+	simulated := usage.copyForScoring()
 	failed := make(map[*corev1.Pod]struct{}, len(members))
 	packed := slices.Clone(nodePods)
 	used, podCount := cloneResourceList(baseUsed), basePods
@@ -520,7 +520,7 @@ func (s *Scheduler) topologyGangNodeSetFits(nodeID string, usage *NodeUsage, mem
 			}
 		}
 	}
-	simulated := usage.DeepCopy()
+	simulated := usage.copyForScoring()
 	used, podCount := topologyGangSumRequests(nodePods), len(nodePods)
 	for _, index := range assigned {
 		member := &members[index]
@@ -786,7 +786,7 @@ func (s *Scheduler) topologyGangJointFits(usages map[string]*NodeUsage, members 
 		if usage == nil {
 			return false
 		}
-		simulated := usage.DeepCopy()
+		simulated := usage.copyForScoring()
 		applyRemoteFleet(simulated, fleet)
 		indexes := slices.Clone(assigned[nodeID])
 		slices.Sort(indexes)
@@ -1171,7 +1171,7 @@ func (s *Scheduler) topologyGangFitsBeside(claimNodes []string, usage map[string
 				if usage[id] == nil {
 					continue
 				}
-				node = usage[id].DeepCopy()
+				node = usage[id].copyForScoring()
 				trial[id] = node
 			}
 			if pod != task && !topologyGangMemberMatchesNode(pod, node.Node) {

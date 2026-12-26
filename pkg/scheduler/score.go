@@ -415,7 +415,7 @@ func allocateInitContainers(appNodeCopy *NodeUsage, nodeID string, resourceReqs 
 			}
 			updatePeakUsage(peakUsage, appNodeCopy)
 		} else {
-			nodeCopy := appNodeCopy.DeepCopy()
+			nodeCopy := appNodeCopy.copyForScoring()
 			fit, reason := fitInDevices(nodeCopy, req, task, nodeInfo, &initAllocs, weights)
 			if !fit {
 				klog.V(4).InfoS("Init container does not fit",
@@ -518,7 +518,7 @@ func (s *Scheduler) scoreNode(nodeID string, node *NodeUsage, resourceReqs devic
 	numInitContainers := len(task.Spec.InitContainers)
 	sidecarIdx := sidecarInitIndexes(task)
 
-	appNodeCopy := node.DeepCopy()
+	appNodeCopy := node.copyForScoring()
 
 	score := policy.NodeScore{
 		NodeID:  nodeID,
